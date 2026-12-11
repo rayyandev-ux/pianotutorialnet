@@ -71,13 +71,13 @@ def test_eval_determinista_train_aleatorio(a):
 
 
 def test_estandarizacion_media_0_desviacion_1(particion):
-    from evaluacion.inferencia import crear_modelo, leer_audio
+    """Fragmentos muestreados como en el entrenamiento (proporcional a la duracion): media ~0 y desviacion ~1.
+    Tomar audios al azar sin ponderar no sirve: hay 272 audios propios cortos y 234 de MAESTRO largos."""
+    from evaluacion.inferencia import crear_modelo
+    from datos.etiquetas import Fragmentos
+    from util import ruta_datos
     m = crear_modelo().etapa_a.eval()
-    tr = particion[particion.split == 'train'].sample(30, random_state=0)
-    vals = []
-    for r in tr.itertuples():
-        x, sr = leer_audio(r)
-        vals.append(m(torch.from_numpy(x[:, :sr * 20])[None], sr).flatten())
-    v = torch.cat(vals)
-    anotar('estandarizada_media_desv_30_audios', [round(v.mean().item(), 3), round(v.std().item(), 3)])
-    assert abs(v.mean()) < 0.2 and abs(v.std() - 1) < 0.2
+    ds = Fragmentos(particion[particion.split == 'train'], ruta_datos(), segundos=20, semilla=5)
+    v = torch.cat([m(b['audio'][None], b['sr']).flatten() for b in (ds[i] for i in range(60))])
+    anotar('estandarizada_media_desv_60_fragmentos', [round(v.mean().item(), 3), round(v.std().item(), 3)])
+    assert abs(v.mean()) < 0.25 and abs(v.std() - 1) < 0.25

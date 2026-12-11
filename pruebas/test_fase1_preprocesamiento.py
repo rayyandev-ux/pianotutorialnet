@@ -39,18 +39,26 @@ def test_remuestreo_conserva_un_tono(a):
 
 
 def test_cqt_frente_a_referencia(a):
+    """librosa.cqt(scale=False) devuelve cada banda multiplicada por el largo de su filtro; la nuestra normaliza por
+    ese largo (amplitud fiel, como nnAudio). Se compara contra librosa / largo: la razon debe ser ~1 en cada octava."""
     librosa = pytest.importorskip('librosa')
     rng = np.random.default_rng(0)
     t = np.arange(16000 * 6) / 16000
     x = sum(np.sin(2 * np.pi * 27.5 * 2 ** (k / 12) * t) * (t > i * 0.4) for i, k in enumerate(rng.integers(10, 80, 12)))
     x = (x / np.abs(x).max()).astype(np.float32)
-    nuestra = a.log_cqt(torch.from_numpy(x)[None, None])[0, 0].numpy()
-    ref = np.abs(librosa.cqt(x, sr=16000, hop_length=320, fmin=27.5, n_bins=352, bins_per_octave=48, scale=False))
-    ref = np.log(ref + 1e-5)
+    nuestra = a.cqt(torch.from_numpy(x)[None, None])[0, 0].numpy()
+    freqs = 27.5 * 2 ** (np.arange(352) / 48)
+    L = librosa.filters.wavelet_lengths(freqs=freqs, sr=16000)[0]
+    ref = np.abs(librosa.cqt(x, sr=16000, hop_length=320, fmin=27.5, n_bins=352, bins_per_octave=48, scale=False)) / L[:, None]
     T = min(ref.shape[1], nuestra.shape[1])
-    c = float(np.corrcoef(nuestra[:, 20:T - 20].ravel(), ref[:, 20:T - 20].ravel())[0, 1])
-    anotar('correlacion_cqt_vs_librosa', round(c, 4))
-    assert c > 0.99, c
+    n, r = nuestra[:, 70:T - 70], ref[:, 70:T - 70]          # sin los bordes (el nucleo mas largo dura 2,5 s)
+    m = r > r.max() * 1e-3
+    razones = [float(np.median((n / r)[o * 48:(o + 1) * 48][m[o * 48:(o + 1) * 48]])) for o in range(7)]
+    c = float(np.corrcoef(np.log(n + 1e-5).ravel(), np.log(r + 1e-5).ravel())[0, 1])
+    anotar('cqt_razon_por_octava_vs_librosa', [round(v, 4) for v in razones])
+    anotar('cqt_correlacion_log_vs_librosa', round(c, 4))
+    assert all(0.95 < v < 1.05 for v in razones), razones
+    assert c > 0.98, c
 
 
 def test_eval_determinista_train_aleatorio(a):

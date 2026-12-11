@@ -66,8 +66,7 @@ print('entrada a B (primeros 15 s):', (1, 1) + d['cqt'].shape, ' -> salida de C,
 print('notas transcritas:', d['est'].shape, '| notas reales:', d['ref'].shape)
 print('primeras notas (tecla, inicio s, fin s, velocidad):'); print(np.round(d['est'][:8], 3))""",
 64: "## Resultados para el informe",
-65: """!cd /content/pianotutorialnet && zip -qr /content/runs_pianotutorialnet.zip runs config herramientas -x 'runs/*/checkpoint.pt' && ls -la /content/runs_pianotutorialnet.zip
-from google.colab import files
-files.download('/content/runs_pianotutorialnet.zip')""",
+65: """# todo lo que cita el informe sale de runs/: este es el resumen compacto que se usó para armarlo
+!python herramientas/resumen_informe.py > runs/resumen_informe.json && ls -la runs runs/final && wc -c runs/resumen_informe.json""",
 }
 print('@@CELDAS@@' + json.dumps({'archivos': archivos, 'otras': OTRAS}, ensure_ascii=True) + '@@FIN@@')

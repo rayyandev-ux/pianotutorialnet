@@ -28,13 +28,13 @@ def sha256(ruta):
     return hashlib.sha256(open(ruta, 'rb').read()).hexdigest()
 
 
-def main(pesos, videos=3):
-    out = RAIZ / 'runs' / 'final'
+def main(pesos, videos=3, split='test', salida='final'):
+    out = RAIZ / 'runs' / salida
     out.mkdir(parents=True, exist_ok=True)
     umbrales = cargar_config('umbrales')
     cong = dict(pesos=str(pesos), sha256=sha256(pesos), umbrales=umbrales)
     f_cong = out / 'congelado.json'
-    if f_cong.exists():
+    if split == 'test' and f_cong.exists():
         previo = json.load(open(f_cong))
         if previo['sha256'] != cong['sha256'] or previo['umbrales'] != umbrales:
             raise SystemExit('prueba ya se evaluo con otro modelo/umbrales: no se vuelve a elegir mirando prueba')
@@ -43,7 +43,7 @@ def main(pesos, videos=3):
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     modelo = cargar_modelo(pesos, dev, con_render=True)
     modelo.etapa_d.fijar_umbrales(umbrales['onset'], umbrales['frame'], umbrales['offset'], umbrales['usar_offset'])
-    filas = leer_particion(ruta_datos(), ['test'])                # <- unica vez que se abre prueba
+    filas = leer_particion(ruta_datos(), [split])                 # 'test': unica vez que se abre prueba
     met, ests = [], []
     for r in filas.itertuples():
         x, sr = leer_audio(r)
@@ -106,5 +106,9 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--pesos', required=True)
     ap.add_argument('--videos', type=int, default=3)
+    ap.add_argument('--split', default='test', help="'validation' para probar el script sin abrir prueba")
+    ap.add_argument('--salida', default='final')
     a = ap.parse_args()
-    main(a.pesos, a.videos)
+    if a.split != 'test' and a.salida == 'final':
+        raise SystemExit('con --split validation usar otra --salida')
+    main(a.pesos, a.videos, a.split, a.salida)

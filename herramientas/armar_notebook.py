@@ -39,32 +39,46 @@ code("import os\nos.makedirs('/content/pianotutorialnet', exist_ok=True)\n%cd /c
      '\n'.join(f"os.makedirs('{c}', exist_ok=True)" for c in carpetas + ['runs']))
 for a in ARCHIVOS:
     code(f'%%writefile {a}\n' + (R / a).read_text())
+md("""## Cómo se lanzan los procesos largos
+Las corridas largas se lanzan en segundo plano con `lanzar()` (un `!comando &` deja la celda bloqueada hasta que termina).
+Cada proceso escribe su log en `runs/`; las celdas de avance solo leen esos logs.""")
+code("""import subprocess, time
+def lanzar(cmd, log):
+    subprocess.Popen(cmd, shell=True, stdout=open(log, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+    print('lanzado:', cmd, '->', log)""")
 md("## Fase 0: datos\nMAESTRO por rangos de bytes (16 h de train, mismas piezas de validación y prueba que la Unidad I) + dataset propio (48 melodías × 4 pianos × limpia/degradada).")
-code("!python -m datos.preparar 2>&1 | tail -40")
-code("!python -m pytest pruebas/test_fase0_datos.py -q")
-md("## Fases 1 a 6: etapa A, etiquetas, modelo, entrenamiento, decodificador y render (con sus pruebas)")
+code("!mkdir -p runs && python -m datos.preparar > runs/preparar.log 2>&1; tail -c 2500 runs/preparar.log")
+md("## Fases 0 a 6: pruebas\nNormalización de la etapa A con los audios de entrenamiento y todas las pruebas de las fases 0 a 6.")
 code("!python -m datos.normalizacion")
-code("!python -m pytest pruebas/test_fase1_preprocesamiento.py pruebas/test_fase2_etiquetas.py pruebas/test_fase3_modelo.py -q")
-code("!python -m pytest pruebas/test_fase4_entrenamiento.py pruebas/test_fase5_decodificador.py pruebas/test_fase6_render.py -q\n!cat runs/pruebas/valores.json")
-md("## Fase 7: corrida 1 (solo MAESTRO) y corrida 2 (ajuste fino 75 % propio + 25 % MAESTRO)\nCorren en segundo plano; la celda de abajo muestra el avance. Si la sesión se corta, volver a lanzar la misma línea: reanuda desde el checkpoint.")
-code("!nohup python -m entrenamiento.entrenar --nombre fase1_maestro --fuentes maestro --minutos 150 > runs/fase1_maestro.log 2>&1 &")
+code("!python -m pytest pruebas/ -q -rs 2>&1 | tail -n 25\n!cat runs/pruebas/valores.json")
+md("## Fase 7: corrida 1 (solo MAESTRO) y corrida 2 (ajuste fino 75 % propio + 25 % MAESTRO)\nSi la sesión se corta, volver a lanzar la misma línea: reanuda desde el checkpoint.")
+code("lanzar('python -m entrenamiento.entrenar --nombre fase1_maestro --fuentes maestro --minutos 140', 'runs/fase1_maestro.log')")
 code("!tail -n 3 runs/fase1_maestro.log; echo; cat runs/fase1_maestro/evaluaciones.csv 2>/dev/null")
-code("!nohup python -m entrenamiento.entrenar --nombre fase2_ajuste --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 45 > runs/fase2_ajuste.log 2>&1 &")
+code("lanzar('python -m entrenamiento.entrenar --nombre fase2_ajuste --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 45', 'runs/fase2_ajuste.log')")
 code("!tail -n 3 runs/fase2_ajuste.log; echo; cat runs/fase2_ajuste/evaluaciones.csv 2>/dev/null")
-md("## Fase 5 y 7: umbrales y comparación antes/después del ajuste fino (solo validación)")
+md("## Fases 5 y 7: umbrales y comparación antes/después del ajuste fino (solo validación)")
 code("!python -m evaluacion.validacion --pesos runs/fase1_maestro/mejor.pt > runs/val_fase1.log 2>&1; tail -n 30 runs/val_fase1.log")
 code("!python -m evaluacion.validacion --pesos runs/fase2_ajuste/mejor.pt --guardar-umbrales > runs/val_fase2.log 2>&1; tail -n 30 runs/val_fase2.log\n!cat config/umbrales.yaml")
-md("## Fase 8: ablaciones cortas\nMismo protocolo corto para cada variante: ajuste fino de 25 min desde el mismo checkpoint de MAESTRO. Cambia una sola cosa.")
-code("""!nohup sh -c "python -m entrenamiento.entrenar --nombre abl_base --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 25 && \\
-python -m entrenamiento.entrenar --nombre abl_binarias --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 25 --set etiquetas_suaves=false" > runs/ablaciones.log 2>&1 &""")
-code("!tail -n 2 runs/ablaciones.log; for f in runs/abl_*/evaluaciones.csv; do echo $f; cat $f; done")
-md("## Fase 9: evaluación única en prueba, eficiencia y videos")
+md("## Fase 9: evaluación única en prueba, eficiencia y videos\nSe corre antes de las ablaciones, con el modelo y los umbrales ya congelados. Las ablaciones solo miran validación.")
 code("!python -m evaluacion.evaluacion_final --pesos runs/fase2_ajuste/mejor.pt 2>&1 | tail -n 80")
 code("""from IPython.display import HTML
 from base64 import b64encode
 import glob
 v = sorted(glob.glob('runs/final/*.mp4'))[0]
 HTML(f'<video width=720 controls src="data:video/mp4;base64,{b64encode(open(v,"rb").read()).decode()}"></video>')""")
+md("""## Fase 8: ablaciones cortas (solo validación)
+Cada ablación cambia una sola cosa y usa el mismo presupuesto de 25 min de T4:
+- **Etiquetas suaves vs binarias:** ajuste fino desde el mismo checkpoint de MAESTRO.
+- **HD-Conv vs convolución normal 3×3 (mismos 64 filtros):** desde cero, con la mezcla de datos.
+Además, sin reentrenar: decodificador con cabeza de offset vs solo frame (en `validacion.json`).""")
+code("""cmds = ' && '.join([
+  'python -m entrenamiento.entrenar --nombre abl_base --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 25',
+  'python -m entrenamiento.entrenar --nombre abl_binarias --fuentes mezcla --desde runs/fase1_maestro/mejor.pt --lr 1e-4 --minutos 25 --set etiquetas_suaves=false',
+  'python -m entrenamiento.entrenar --nombre abl_hd_cero --fuentes mezcla --minutos 25',
+  'python -m entrenamiento.entrenar --nombre abl_sin_hd_cero --fuentes mezcla --minutos 25 --set hd_conv=false'] +
+  [f'python -m evaluacion.validacion --pesos runs/{n}/mejor.pt' for n in ['abl_base', 'abl_binarias', 'abl_hd_cero', 'abl_sin_hd_cero']])
+lanzar(cmds, 'runs/ablaciones.log')""")
+code("!tail -n 2 runs/ablaciones.log; for f in runs/abl_*/resumen.json; do echo $f; cat $f; done")
 md("## Resultados para el informe")
 code("""!cd /content/pianotutorialnet && zip -qr /content/runs_pianotutorialnet.zip runs config -x 'runs/*/checkpoint.pt' && ls -la /content/runs_pianotutorialnet.zip
 from google.colab import files

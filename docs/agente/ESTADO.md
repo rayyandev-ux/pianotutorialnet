@@ -5,7 +5,8 @@ Solo hechos: qué se hizo, qué se midió y qué se decidió.
 
 ## Fase actual
 
-Fase 7: corridas (2026-12-10, en curso). Fases 0 a 6 cerradas con sus pruebas en verde.
+Fases 0 a 7 y 9 cerradas (2026-12-11). Fase 8 parcial: Colab cortó la GPU por límite de uso a la 01:24, a mitad de las ablaciones.
+Los resultados están en `resultados/resumen_informe.json` (resumen compacto de runs/ copiado antes del corte) y `resultados/demo.json`.
 
 ## Fases
 
@@ -18,9 +19,9 @@ Fase 7: corridas (2026-12-10, en curso). Fases 0 a 6 cerradas con sus pruebas en
 | 4 Entrenamiento | Cerrada | 4/4 | reanudar exacto tras corregir el generador del DataLoader |
 | 5 Decodificador y métricas | Cerrada | 7/7 | F1 = 1,0 con etiquetas reales |
 | 6 Render | Cerrada | 3/3 | 35,6 s por minuto sin codificar |
-| 7 Corridas | Pendiente | — | |
-| 8 Ablaciones | Pendiente | — | |
-| 9 Evaluación final | Pendiente | — | |
+| 7 Corridas | Cerrada | — | corrida 1: 8410 pasos, 140 min, F1 val MAESTRO 0,954 · corrida 2: 2862 pasos, 45 min, F1 val propio 0,999 |
+| 8 Ablaciones | Parcial | — | con datos: decodificador con/sin offset, antes/después del ajuste fino, Kong. Etiquetas binarias y sin HD-Conv: perdidas por el corte de GPU |
+| 9 Evaluación final | Cerrada | — | prueba una vez: F1 nota MAESTRO 0,967, propio 1,000; 0,41 s/min GPU, 27,3 s/min CPU, 3,49 MB |
 
 ## Decisiones abiertas
 
@@ -48,7 +49,7 @@ Cada una se resuelve con un experimento o con el grupo. Al resolverla, anotar el
 | Parámetros entrenables | 862 532 | 3 |
 | Duración de fragmento que entra en la T4 | 4 × 20 s, 5,63 GB | 4 |
 | Pasos por segundo en la T4 | 1,04 | 4 |
-| Umbrales finales (onset, frame, offset) | | 5 y 7 |
+| Umbrales finales (onset, frame, offset) | 0,6 · 0,3 · sin cabeza de offset | 5 y 7 |
 | Tiempo de render por minuto | 35,6 s sin codificar | 6 |
 
 ## Registro de cambios
@@ -66,4 +67,5 @@ Cada cambio respecto de `arquitectura.md` o de un hiperparámetro fijado: fecha,
 | 2026-12-10 | DataLoader con generador propio | La prueba de reanudación falló: crear el iterador consumía el generador global y desfasaba el dropout. Con el generador propio la reanudación da los mismos pesos. |
 | 2026-12-10 | Comparación externa: checkpoint público de Kong et al. en validación (evaluacion/externo_kong.py) | Medido: 42 946 305 parámetros (no ~20M como decía arquitectura.md). Mismo script y misma regla de pedal (se lee su MIDI con pedal). Basic Pitch queda fuera. |
 | 2026-12-10 | Prueba en seco de validacion.py y evaluacion_final.py con un checkpoint intermedio, solo en validación (--split validation) | Para no descubrir un error recién al abrir prueba. Carpetas borradas después. CPU medido: ~46 s por minuto de audio con 1 hilo (meta 10 s, no se cumple: la CQT con núcleos largos es cara en CPU). |
+| 2026-12-11 | Ablaciones de etiquetas suaves y HD-Conv sin resultados | Colab terminó el entorno por límite de uso de GPU a la 01:24 (abl_base terminada, abl_binarias en curso); se perdieron con la máquina. Quedan como primera tarea pendiente. |
 | 2026-12-10 | Ablaciones: protocolo corto (ajuste fino de 25 min desde el mismo checkpoint) y solo etiquetas suaves vs binarias, más offset vs solo frame en el decodificador y antes/después del ajuste fino | No hay tiempo de GPU para 5 ablaciones con el protocolo completo. Se eligieron las que no piden reentrenar desde cero. Comparaciones con Kong y Basic Pitch quedan fuera. |

@@ -1,7 +1,7 @@
 import numpy as np
 import soundfile as sf
 
-from conftest import anotar
+from medidas import anotar
 from util import ruta_datos
 
 

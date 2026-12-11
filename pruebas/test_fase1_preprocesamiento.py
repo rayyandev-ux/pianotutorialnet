@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from conftest import anotar
+from medidas import anotar
 from util import cargar_config
 from modelo.etapa_a import EtapaA
 

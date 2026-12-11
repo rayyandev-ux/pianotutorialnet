@@ -3,7 +3,7 @@ import time
 import pytest
 import torch
 
-from conftest import anotar
+from medidas import anotar
 from util import cargar_config
 from modelo.pianotutorialnet import PianoTutorialNet, contar_parametros
 from entrenamiento.perdidas import perdidas

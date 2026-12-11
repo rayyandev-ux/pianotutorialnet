@@ -6,7 +6,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from conftest import anotar
+from medidas import anotar
 from util import cargar_config
 from modelo.etapa_e import EtapaE
 from render.exportar import exportar_mp4

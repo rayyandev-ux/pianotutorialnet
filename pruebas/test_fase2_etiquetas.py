@@ -1,7 +1,8 @@
 import numpy as np
 import torch
 
-from conftest import anotar, RAIZ
+from medidas import anotar
+from util import RAIZ
 from util import cargar_config, ruta_datos
 from datos.etiquetas import etiquetas, Fragmentos
 from modelo.etapa_a import EtapaA

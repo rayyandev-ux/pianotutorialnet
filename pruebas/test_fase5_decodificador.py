@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 import torch
 
-from conftest import anotar, RAIZ
+from medidas import anotar
+from util import RAIZ
 from util import cargar_config
 from datos.etiquetas import etiquetas
 from evaluacion.evaluar_transcripcion import evaluar_pieza

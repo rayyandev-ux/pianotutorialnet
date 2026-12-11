@@ -1,22 +1,12 @@
-# Se pega en una celda de Colab (la ultima) y deja el notebook igual a lo que de verdad se ejecuto:
-# las celdas %%writefile con el contenido actual de cada archivo del repo y las celdas de cada fase
-# leyendo los logs de runs/. Despues se ejecutan todas en orden. Usa google.colab.output.eval_js.
-import json, pathlib, subprocess
-from google.colab import output
+# Deja el notebook igual a lo que de verdad se ejecuto. Corre en el kernel e imprime en una linea JSON el contenido
+# actual de cada archivo del repo y el texto de las celdas de cada fase; desde la pagina (consola del navegador) se
+# aplica con setText a las celdas %%writefile y a las celdas listadas en OTRAS. Despues se ejecutan todas en orden.
+import json, pathlib
 R = pathlib.Path('/content/pianotutorialnet')
-js = lambda c: output.eval_js(c)
-n = js('colab.global.notebook.cells.length')
-def poner(i, t):
-    js(f'colab.global.notebook.cells[{i}].setText({json.dumps(t)})')
-cambios = 0
-for i in range(n):
-    t = js(f'colab.global.notebook.cells[{i}].getText()')
-    if t.startswith('%%writefile '):
-        ruta = t.split('\n', 1)[0].split(' ', 1)[1].strip()
-        nuevo = '%%writefile ' + ruta + '\n' + (R / ruta).read_text()
-        if nuevo != t:
-            poner(i, nuevo); cambios += 1
-print('celdas %%writefile actualizadas:', cambios)
+archivos = {str(p.relative_to(R)): p.read_text() for d in ['config', 'datos', 'modelo', 'entrenamiento', 'evaluacion', 'render', 'pruebas']
+            for p in (R / d).rglob('*') if p.suffix in ('.py', '.yaml') and '__pycache__' not in str(p)}
+archivos['util.py'] = (R / 'util.py').read_text()
+archivos['requirements.txt'] = (R / 'requirements.txt').read_text()
 
 OTRAS = {
 43: """## Fase 0: datos
@@ -80,6 +70,4 @@ print('primeras notas (tecla, inicio s, fin s, velocidad):'); print(np.round(d['
 from google.colab import files
 files.download('/content/runs_pianotutorialnet.zip')""",
 }
-for i, t in OTRAS.items():
-    poner(i, t)
-print('otras celdas actualizadas:', len(OTRAS))
+print('@@CELDAS@@' + json.dumps({'archivos': archivos, 'otras': OTRAS}, ensure_ascii=True) + '@@FIN@@')

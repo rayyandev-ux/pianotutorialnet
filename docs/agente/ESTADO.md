@@ -5,19 +5,19 @@ Solo hechos: qué se hizo, qué se midió y qué se decidió.
 
 ## Fase actual
 
-Fase 0: datos (sin empezar)
+Fase 7: corridas (2026-12-10, en curso). Fases 0 a 6 cerradas con sus pruebas en verde.
 
 ## Fases
 
 | Fase | Estado | Pruebas | Nota |
 | --- | --- | --- | --- |
-| 0 Datos | Pendiente | — | |
-| 1 Preprocesamiento | Pendiente | — | |
-| 2 Etiquetas | Pendiente | — | |
-| 3 Modelo | Pendiente | — | |
-| 4 Entrenamiento | Pendiente | — | |
-| 5 Decodificador y métricas | Pendiente | — | |
-| 6 Render | Pendiente | — | |
+| 0 Datos | Cerrada | 5/5 | 16,13 h MAESTRO train; 384 audios propios; 0 obras en dos splits |
+| 1 Preprocesamiento | Cerrada | 7/7 | CQT = librosa / largo del filtro (razón ≈ 1,00 por octava) |
+| 2 Etiquetas | Cerrada | 4/4 | imágenes de alineación en runs/fase2 |
+| 3 Modelo | Cerrada | 5/5 | 862 532 parámetros; sobreajuste 2,033 → 0,038 |
+| 4 Entrenamiento | Cerrada | 4/4 | reanudar exacto tras corregir el generador del DataLoader |
+| 5 Decodificador y métricas | Cerrada | 7/7 | F1 = 1,0 con etiquetas reales |
+| 6 Render | Cerrada | 3/3 | 35,6 s por minuto sin codificar |
 | 7 Corridas | Pendiente | — | |
 | 8 Ablaciones | Pendiente | — | |
 | 9 Evaluación final | Pendiente | — | |
@@ -41,15 +41,15 @@ Cada una se resuelve con un experimento o con el grupo. Al resolverla, anotar el
 
 | Valor | Resultado | Fase |
 | --- | --- | --- |
-| Horas por split y fuente | | 0 |
-| ¿Velocidades del dataset propio variadas? | | 0 |
-| μ y σ de la log-CQT | | 1 |
-| Error de la CQT frente a la referencia | | 1 |
-| Parámetros entrenables | | 3 |
-| Duración de fragmento que entra en la T4 | | 4 |
-| Pasos por segundo en la T4 | | 4 |
+| Horas por split y fuente | MAESTRO 16,13 / 0,36 / 0,39 h · propio 272 / 56 / 56 audios | 0 |
+| ¿Velocidades del dataset propio variadas? | Sí: 52 a 95, 42 valores distintos | 0 |
+| μ y σ de la log-CQT | −8,658 y 1,682 (506 audios, 18,32 h) | 1 |
+| Error de la CQT frente a la referencia | razón frente a librosa/largo: 1,00 a 1,01 por octava | 1 |
+| Parámetros entrenables | 862 532 | 3 |
+| Duración de fragmento que entra en la T4 | 4 × 20 s, 5,63 GB | 4 |
+| Pasos por segundo en la T4 | 1,04 | 4 |
 | Umbrales finales (onset, frame, offset) | | 5 y 7 |
-| Tiempo de render por minuto | | 6 |
+| Tiempo de render por minuto | 35,6 s sin codificar | 6 |
 
 ## Registro de cambios
 
@@ -62,4 +62,6 @@ Cada cambio respecto de `arquitectura.md` o de un hiperparámetro fijado: fecha,
 | 2026-12-10 | Barrido de umbrales en dos pasos, no cuadrícula de 75 tríos por F1 de nota | La F1 de nota solo depende de θ_onset (cada nota nace en un pico de onset). θ_frame y θ_offset solo mueven el fin, así que se eligen con la F1 de nota con final. Criterio: promedio de las dos fuentes. |
 | 2026-12-10 | MAESTRO train: se quitan interpretaciones cuya obra también está en validación o prueba | El split oficial tiene 5 obras repetidas entre splits (medido en la Unidad I). En la selección de 16 h no apareció ninguna (0 quitadas), pero el filtro queda. |
 | 2026-12-10 | Corridas con tope de tiempo (`--minutos`) además de la parada temprana | Entrega el 2026-12-11: una sola noche de T4 en Colab. Se reporta el número de pasos reales de cada corrida. |
+| 2026-12-10 | Pruebas corregidas: CQT contra librosa / largo del filtro; sobreajuste con un lote real; estandarización con fragmentos ponderados por duración | Las versiones del plan medían otra cosa (librosa no normaliza por el largo; con etiquetas aleatorias la red solo aprende la proporción; los audios al azar sobrerrepresentan los propios cortos). |
+| 2026-12-10 | DataLoader con generador propio | La prueba de reanudación falló: crear el iterador consumía el generador global y desfasaba el dropout. Con el generador propio la reanudación da los mismos pesos. |
 | 2026-12-10 | Ablaciones: protocolo corto (ajuste fino de 25 min desde el mismo checkpoint) y solo etiquetas suaves vs binarias, más offset vs solo frame en el decodificador y antes/después del ajuste fino | No hay tiempo de GPU para 5 ablaciones con el protocolo completo. Se eligieron las que no piden reentrenar desde cero. Comparaciones con Kong y Basic Pitch quedan fuera. |

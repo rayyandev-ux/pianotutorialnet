@@ -1,0 +1,9 @@
+# Fase 6. Decisiones de diseno del video
+ancho: 1280
+alto: 720
+fps: 30
+alto_teclado: 120          # px, franja inferior
+segundos_visibles: 3.0     # lo que tarda una barra en caer desde arriba hasta el teclado
+fondo: [18, 18, 24]
+color_barra: [80, 170, 255]
+color_tecla_activa: [80, 170, 255]

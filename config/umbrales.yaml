@@ -1,0 +1,5 @@
+# Fase 5: se sobrescribe con el barrido sobre validacion (evaluacion/barrer_umbrales.py)
+onset: 0.4
+frame: 0.4
+offset: 0.4
+usar_offset: true

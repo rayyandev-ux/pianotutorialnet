@@ -1,0 +1,19 @@
+# Fase 4. Valores del plan; los cambios van en docs/agente/ESTADO.md
+semilla: 42
+lr: 6.0e-4
+lr_ajuste_fino: 1.0e-4
+lr_gamma: 0.9
+lr_cada: 10000
+weight_decay: 1.0e-2
+batch: 4
+fragmento_s: 20
+recorte_grad: 3.0
+w_onset: 2.0
+precision_mixta: true
+checkpoint_cada: 1000
+evaluar_cada: 2000
+paciencia: 5
+pasos_max: 200000
+minutos_max: 0          # 0 = sin limite; en Colab se fija por corrida (ver ESTADO.md)
+trabajadores: 2
+umbral_eval: 0.4

@@ -1,0 +1,13 @@
+# Fase 0. Rutas relativas a la raiz del repo.
+raiz_datos: datos/archivos          # audios, notas y particion (no se versiona)
+maestro_base: https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/
+maestro_horas_train: 16             # ~10 % del split train (HPPNet-sp rinde bien con poco)
+maestro_min_val: 20                 # mismas interpretaciones que la Unidad I
+maestro_min_test: 20
+maestro_max_dur_s: 420
+hilos_descarga: 6
+sr_propio: 16000                    # tasa a la que sintetiza FluidSynth
+semilla: 42
+# particion del dataset propio por melodia completa (de la Unidad I)
+propio_validacion: ["Aura Lee", "When the saints", "Composicion 02", "Composicion 05", "Composicion 25", "Composicion 27", "Composicion 31"]
+propio_prueba: ["London bridge", "Escala y arpegios en Do", "Composicion 09", "Composicion 20", "Composicion 22", "Composicion 26", "Composicion 28"]

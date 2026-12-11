@@ -1,0 +1,10 @@
+torch
+numpy
+pandas
+pyyaml
+soundfile
+pretty_midi
+mir_eval
+matplotlib
+pytest
+librosa

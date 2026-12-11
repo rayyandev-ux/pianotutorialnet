@@ -1,0 +1,25 @@
+# Etapas A, B y C (docs/agente/arquitectura.md)
+sr: 16000
+salto: 320                 # 20 ms -> 50 frames por segundo
+cqt_bandas: 352            # 88 teclas x 4
+cqt_bandas_octava: 48
+cqt_fmin: 27.5             # A0
+log_eps: 1.0e-5
+aumentacion:
+  p_ganancia: 0.5
+  ganancia_db: [-12, 3]
+  p_ruido: 0.5
+  ruido_alfa: [0.0, 1.5]
+  ruido_snr_db: [10, 35]
+  p_reverb: 0.3
+  reverb_rt60: [0.2, 0.8]
+  reverb_mezcla: [0.1, 0.4]
+canales_b1: 16
+canales: 64                # el plan decia 128 (~2,6M parametros); 64 da ~0,9M, ver ESTADO.md
+hd_armonicos: [2, 3, 4, 5, 6, 7, 8, 9]   # dilatacion round(48*log2 k)
+b4_capas: 4
+dropout_b: 0.2
+lstm_unidades: 64
+dropout_c: 0.5
+entrada_onset_a_frame: prediccion        # 'prediccion' (1 canal) o 'features' (128 canales)
+hd_conv: true             # false = ablacion con convolucion normal 3x3

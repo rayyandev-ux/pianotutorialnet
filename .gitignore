@@ -1,0 +1,7 @@
+datos/archivos/
+runs/*/checkpoints/
+runs/*/*.pt
+__pycache__/
+*.pyc
+.pytest_cache/
+*.mp4

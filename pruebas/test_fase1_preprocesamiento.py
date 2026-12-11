@@ -1,0 +1,75 @@
+import numpy as np
+import pytest
+import torch
+
+from conftest import anotar
+from util import cargar_config
+from modelo.etapa_a import EtapaA
+
+CFG = cargar_config('modelo')
+
+
+@pytest.fixture(scope='module')
+def a():
+    return EtapaA(CFG)
+
+
+def test_sin_parametros_entrenables(a):
+    assert sum(p.numel() for p in a.parameters() if p.requires_grad) == 0
+
+
+def test_forma_44k(a):
+    x = torch.randn(1, 2, 20 * 44100) * 0.1
+    y = a.eval()(x, 44100)
+    assert y.shape[:3] == (1, 1, 352) and abs(y.shape[3] - 1000) <= 1
+
+
+def test_la4_en_su_banda(a):
+    t = torch.arange(16000 * 2) / 16000
+    y = a.eval()(torch.sin(2 * np.pi * 440 * t)[None, None], 16000)
+    banda = int(y[0, 0, :, 50].argmax())
+    assert banda == (69 - 21) * 4, banda
+
+
+def test_remuestreo_conserva_un_tono(a):
+    t = np.arange(44100) / 44100
+    w = a.a_16k(torch.tensor(np.sin(2 * np.pi * 1000 * t), dtype=torch.float32)[None, None], 44100)[0, 0].numpy()
+    f = np.abs(np.fft.rfft(w[2000:14000] * np.hanning(12000)))
+    assert abs(np.argmax(f) * 16000 / 12000 - 1000) < 3
+
+
+def test_cqt_frente_a_referencia(a):
+    librosa = pytest.importorskip('librosa')
+    rng = np.random.default_rng(0)
+    t = np.arange(16000 * 6) / 16000
+    x = sum(np.sin(2 * np.pi * 27.5 * 2 ** (k / 12) * t) * (t > i * 0.4) for i, k in enumerate(rng.integers(10, 80, 12)))
+    x = (x / np.abs(x).max()).astype(np.float32)
+    nuestra = a.log_cqt(torch.from_numpy(x)[None, None])[0, 0].numpy()
+    ref = np.abs(librosa.cqt(x, sr=16000, hop_length=320, fmin=27.5, n_bins=352, bins_per_octave=48, scale=False))
+    ref = np.log(ref + 1e-5)
+    T = min(ref.shape[1], nuestra.shape[1])
+    c = float(np.corrcoef(nuestra[:, 20:T - 20].ravel(), ref[:, 20:T - 20].ravel())[0, 1])
+    anotar('correlacion_cqt_vs_librosa', round(c, 4))
+    assert c > 0.99, c
+
+
+def test_eval_determinista_train_aleatorio(a):
+    x = torch.randn(1, 1, 16000 * 3) * 0.1
+    a.eval()
+    assert torch.equal(a(x, 16000), a(x, 16000))
+    a.train()
+    assert not torch.equal(a(x, 16000), a(x, 16000))
+    a.eval()
+
+
+def test_estandarizacion_media_0_desviacion_1(particion):
+    from evaluacion.inferencia import crear_modelo, leer_audio
+    m = crear_modelo().etapa_a.eval()
+    tr = particion[particion.split == 'train'].sample(30, random_state=0)
+    vals = []
+    for r in tr.itertuples():
+        x, sr = leer_audio(r)
+        vals.append(m(torch.from_numpy(x[:, :sr * 20])[None], sr).flatten())
+    v = torch.cat(vals)
+    anotar('estandarizada_media_desv_30_audios', [round(v.mean().item(), 3), round(v.std().item(), 3)])
+    assert abs(v.mean()) < 0.2 and abs(v.std() - 1) < 0.2

@@ -83,6 +83,18 @@ def main(pesos, videos=3):
                          s_render_por_min=round((time.time() - t) / dur * 60, 1)))
     ef['render'] = vids
 
+    # ejemplo de entrada -> salida para el informe: la primera melodia de video, primeros 15 s
+    if len(sel):
+        r = next(sel.itertuples())
+        x, sr = leer_audio(r)
+        with torch.no_grad():
+            cqt = modelo.etapa_a.eval()(torch.from_numpy(x[:, :sr * 15])[None].to(dev), sr)[0, 0].cpu().numpy()
+        p = modelo.probabilidades(x, sr)
+        est = modelo.transcribir(x, sr).numpy()
+        np.savez_compressed(out / 'demo.npz', cqt=cqt.astype(np.float16), p_onset=p['onset'][:750].numpy(),
+                            p_frame=p['frame'][:750].numpy(), est=est, ref=notas_ref(r), sr=sr,
+                            n_muestras=x.shape[1], id=r.id, obra=r.obra_o_melodia)
+
     res = dict(congelado=cong, por_grupo=g.round(4).to_dict(orient='index'), por_piano=pz.round(4).to_dict(orient='index'),
                eficiencia=ef, piezas=len(filas))
     json.dump(res, open(out / 'prueba.json', 'w'), indent=1, ensure_ascii=False, default=float)

@@ -48,18 +48,24 @@ def test_perdidas_de_frame_no_tocan_la_rama_onset():
         assert q.grad is None or torch.count_nonzero(q.grad) == 0
 
 
-def test_sobreajuste_de_un_batch():
+def test_sobreajuste_de_un_batch(particion):
+    """Con un batch real fijo (2 fragmentos de 5 s, sin aumentacion ni dropout) la perdida tiene que bajar > 90 %.
+    Con etiquetas aleatorias no sirve: la red solo aprende la proporcion de unos y la perdida se queda en el piso."""
+    from util import ruta_datos
+    from datos.etiquetas import Fragmentos
     torch.manual_seed(0)
-    m = PianoTutorialNet(CFG).to(DEV).train()
-    x = torch.randn(2, 1, 16000 * 5, device=DEV) * 0.1
+    tr = particion[(particion.split == 'train') & (particion.fuente == 'propio')]
+    ds = Fragmentos(tr, ruta_datos(), segundos=5, semilla=3)
+    lote = [ds[i] for i in range(2)]
+    m = PianoTutorialNet(CFG).to(DEV)
     with torch.no_grad():
-        cqt = m.etapa_a.eval()(x, 16000)          # sin aumentacion: el batch tiene que ser siempre el mismo
-    T = cqt.shape[-1]
-    y = {k: v.to(DEV) for k, v in etiquetas_falsas(2, T).items()}
-    opt = torch.optim.AdamW(m.parameters(), 1e-3)
+        cqt = torch.cat([m.etapa_a.eval()(b['audio'][None].to(DEV), b['sr']) for b in lote])
+    y = {k: torch.stack([b[k] for b in lote]).to(DEV) for k in ('onset', 'frame', 'offset', 'velocidad', 'mascara_vel')}
+    m.train()
     m.rama_onset.b5.p = m.rama_frame.b5.p = 0.0
     for c in m.cabezas.values():
         c.drop.p = 0.0
+    opt = torch.optim.AdamW(m.parameters(), 1e-3)
     hist = []
     for i in range(300):
         p = perdidas(m.desde_cqt(cqt), y)

@@ -145,7 +145,10 @@ def entrenar(nombre, fuentes='maestro', desde=None, lr=None, minutos=None, sets=
         import os; os.replace(tmp, ruta)
 
     B = cfg_e['batch']
+    # generador propio: crear el iterador del DataLoader consume una semilla; con el generador global, reanudar
+    # desfasaria el dropout y la aumentacion respecto de una corrida sin cortes (lo detecto la prueba de la fase 4)
     dl = DataLoader(ds, batch_size=B, sampler=DesdeIndice(paso * B), collate_fn=juntar,
+                    generator=torch.Generator().manual_seed(cfg_e['semilla']),
                     num_workers=cfg_e['trabajadores'], persistent_workers=cfg_e['trabajadores'] > 0,
                     prefetch_factor=4 if cfg_e['trabajadores'] > 0 else None)
     f_met = open(carpeta / 'metricas.csv', 'a', newline='')

@@ -1,5 +1,6 @@
-# Fase 5: se sobrescribe con el barrido sobre validacion (evaluacion/barrer_umbrales.py)
-onset: 0.4
-frame: 0.4
+# Fase 5: elegidos por el barrido sobre validacion (evaluacion/validacion.py --guardar-umbrales), corrida del 2026-12-11
+# congelados antes de abrir prueba junto con el sha256 de los pesos (ver resultados/resumen_informe.json)
+onset: 0.6
+frame: 0.3
 offset: 0.4
-usar_offset: true
+usar_offset: false
